@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Blackboard · 事项板</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-logo" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="#1e6b52"></rect>
+          <path d="M7.5 9h13M7.5 14h13M7.5 19h8" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"></path>
+          <path d="M12.5 8v12" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" opacity=".45"></path>
+        </svg>
+        <span class="brand-name">Blackboard</span>
+        <span class="brand-rule" aria-hidden="true"></span>
+        <span class="brand-sub">事项板</span>
+      </div>
+
+      <div class="search-wrap" role="search">
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+        </span>
+        <input id="search-input" data-testid="search-input" type="search" placeholder="搜索主题、人员或事件（按 / 聚焦）" autocomplete="off" spellcheck="false" aria-label="搜索事项" disabled>
+        <button id="search-clear" class="search-clear" type="button" aria-label="清除搜索" title="清除搜索" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <div class="totals" aria-label="事项统计">
+          <span class="total"><i class="status-dot status-dot-active" aria-hidden="true"></i>进行中 <b id="total-active">–</b></span>
+          <span class="total"><i class="status-dot status-dot-closed" aria-hidden="true"></i>已关闭 <b id="total-closed">–</b></span>
+        </div>
+        <button id="new-item-btn" class="btn btn-primary" data-testid="new-item-btn" type="button" disabled>
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"></path></svg>
+          <span>新建事项</span>
+        </button>
+        <div class="menu-wrap" id="menu-wrap">
+          <button id="menu-btn" class="btn btn-icon" data-testid="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="overflow-menu" aria-label="更多" title="更多">
+            <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+          </button>
+          <div class="menu" id="overflow-menu" data-testid="overflow-menu" role="menu" hidden>
+            <div class="menu-head">
+              <span class="menu-app">Blackboard</span>
+              <span class="menu-tag">本地服务</span>
+            </div>
+            <div class="menu-section">
+              <span class="menu-label">数据文件</span>
+              <div class="menu-value menu-path" id="menu-data-path" data-testid="menu-data-path">—</div>
+            </div>
+            <div class="menu-section">
+              <span class="menu-label">版本</span>
+              <div class="menu-value" id="menu-version" data-testid="menu-version">—</div>
+            </div>
+            <div class="menu-sep"></div>
+            <button type="button" class="menu-item menu-item-danger" id="quit-btn" data-testid="quit-btn" role="menuitem">
+              <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"></path></svg>
+              <span>退出服务</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="preview-pane" id="preview-pane" data-testid="preview-pane" aria-label="事项预览">
+        <div class="pane-header">
+          <span class="pane-mark" aria-hidden="true"></span>
+          <h1 class="pane-title">事项预览</h1>
+          <span class="count-chip">进行中 <b id="preview-active-count">–</b></span>
+          <span class="count-chip">已关闭 <b id="preview-closed-count">–</b></span>
+          <span class="match-chip" id="match-info" hidden>匹配 <b id="match-count">0</b></span>
+          <span class="pane-spacer"></span>
+          <button id="inspector-toggle" class="btn btn-ghost pane-toggle" data-testid="inspector-toggle" type="button" aria-controls="inspector" aria-expanded="true" title="展开 / 收起事件链">
+            <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg>
+            <span>事件链</span>
+          </button>
+        </div>
+        <div class="table-wrap" id="table-wrap" aria-busy="true">
+          <div class="load-state" id="loading-state" data-testid="loading" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>正在加载事项…</span>
+          </div>
+          <div class="load-state load-error" id="load-error" data-testid="load-error" role="alert" hidden>
+            <span class="error-mark" aria-hidden="true">!</span>
+            <div class="error-copy">
+              <strong>无法加载事项</strong>
+              <span id="load-error-message"></span>
+            </div>
+            <button id="retry-btn" class="btn" data-testid="retry-btn" type="button">重试</button>
+          </div>
+          <table class="sheet" id="preview-table" data-testid="preview-table" hidden aria-label="事项预览表">
+            <colgroup>
+              <col class="col-a">
+              <col class="col-b">
+              <col class="col-c">
+              <col class="col-d">
+              <col class="col-e">
+              <col class="col-f">
+              <col class="col-g">
+            </colgroup>
+            <thead>
+              <tr class="col-letters" aria-hidden="true">
+                <th>A</th>
+                <th>B</th>
+                <th>C</th>
+                <th>D</th>
+                <th>E</th>
+                <th>F</th>
+                <th>G</th>
+              </tr>
+              <tr class="col-headings">
+                <th class="align-center" scope="col">行号</th>
+                <th scope="col">主题</th>
+                <th scope="col">相关人员</th>
+                <th class="align-center" scope="col">事件数</th>
+                <th scope="col">最新事件</th>
+                <th scope="col">最近时间</th>
+                <th class="align-center" scope="col">状态</th>
+              </tr>
+            </thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="inspector" id="inspector" data-testid="inspector" aria-label="事件链" hidden></aside>
+      <div class="inspector-backdrop" id="inspector-backdrop" hidden></div>
+    </main>
+  </div>
+
+  <dialog id="new-item-dialog" class="dialog" data-testid="new-item-modal" aria-labelledby="new-item-title">
+    <form id="new-item-form" class="dialog-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="new-item-title">新建事项</h2>
+        <button type="button" class="btn btn-icon dialog-close" data-close-dialog aria-label="关闭">
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <label class="field" for="new-item-subject">
+          <span class="field-label">主题 <span class="required">*</span></span>
+          <input id="new-item-subject" data-testid="new-item-subject" type="text" autocomplete="off" placeholder="例如：2027 年度培训计划编制">
+        </label>
+        <label class="field" for="new-item-person">
+          <span class="field-label">相关人员 <span class="field-optional">选填</span></span>
+          <input id="new-item-person" data-testid="new-item-person" type="text" autocomplete="off" placeholder="姓名，多个可用顿号分隔">
+        </label>
+        <label class="field" for="new-item-start-text">
+          <span class="field-label">开始事件 <span class="required">*</span></span>
+          <textarea id="new-item-start-text" data-testid="new-item-start-text" rows="2" spellcheck="false"></textarea>
+        </label>
+        <label class="field" for="new-item-start-time">
+          <span class="field-label">开始时间 <span class="required">*</span></span>
+          <input id="new-item-start-time" data-testid="new-item-start-time" type="datetime-local">
+        </label>
+        <p class="dialog-error" id="new-item-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>取消</button>
+        <button type="submit" class="btn btn-primary" id="new-item-submit" data-testid="new-item-submit">创建事项</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="edit-item-dialog" class="dialog" data-testid="edit-item-modal" aria-labelledby="edit-item-title">
+    <form id="edit-item-form" class="dialog-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="edit-item-title">编辑事项</h2>
+        <button type="button" class="btn btn-icon dialog-close" data-close-dialog aria-label="关闭">
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <label class="field" for="edit-item-subject">
+          <span class="field-label">主题 <span class="required">*</span></span>
+          <input id="edit-item-subject" data-testid="edit-item-subject" type="text" autocomplete="off">
+        </label>
+        <label class="field" for="edit-item-person">
+          <span class="field-label">相关人员 <span class="field-optional">选填</span></span>
+          <input id="edit-item-person" data-testid="edit-item-person" type="text" autocomplete="off" placeholder="留空表示未填写">
+        </label>
+        <p class="dialog-note">仅修改主题与相关人员，事件链保持不变。</p>
+        <p class="dialog-error" id="edit-item-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>取消</button>
+        <button type="submit" class="btn btn-primary" id="edit-item-submit" data-testid="edit-item-submit">保存修改</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="edit-event-dialog" class="dialog" data-testid="edit-event-modal" aria-labelledby="edit-event-title">
+    <form id="edit-event-form" class="dialog-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="edit-event-title">编辑事件</h2>
+        <button type="button" class="btn btn-icon dialog-close" data-close-dialog aria-label="关闭">
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <label class="field" for="edit-event-text">
+          <span class="field-label">事件正文 <span class="required">*</span></span>
+          <textarea id="edit-event-text" data-testid="edit-event-text" rows="4" spellcheck="false"></textarea>
+        </label>
+        <label class="field" for="edit-event-time">
+          <span class="field-label">时间 <span class="required">*</span></span>
+          <input id="edit-event-time" data-testid="edit-event-time" type="datetime-local">
+        </label>
+        <p class="dialog-error" id="edit-event-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>取消</button>
+        <button type="submit" class="btn btn-primary" id="edit-event-submit" data-testid="edit-event-submit">保存修改</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="close-dialog" class="dialog" data-testid="close-modal" aria-labelledby="close-title">
+    <form id="close-form" class="dialog-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="close-title">关闭事项</h2>
+        <button type="button" class="btn btn-icon dialog-close" data-close-dialog aria-label="关闭">
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-note">关闭后将追加一条「关闭」事件，事项会移入已关闭分组。</p>
+        <label class="field" for="close-text">
+          <span class="field-label">说明 <span class="required">*</span></span>
+          <textarea id="close-text" data-testid="close-text" rows="3" spellcheck="false" placeholder="说明关闭原因或补充信息"></textarea>
+        </label>
+        <label class="field" for="close-time">
+          <span class="field-label">关闭时间 <span class="required">*</span></span>
+          <input id="close-time" data-testid="close-time" type="datetime-local">
+        </label>
+        <p class="dialog-error" id="close-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>取消</button>
+        <button type="submit" class="btn btn-primary" id="close-submit" data-testid="close-submit">关闭事项</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="reopen-dialog" class="dialog dialog-small" data-testid="reopen-modal" aria-labelledby="reopen-title">
+    <form id="reopen-form" class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="reopen-title">撤销关闭</h2>
+        <button type="button" class="btn btn-icon dialog-close" data-close-dialog aria-label="关闭">
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-copy">撤销后将移除最后一条关闭事件，事项回到进行中。</p>
+        <p class="dialog-error" id="reopen-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>取消</button>
+        <button type="submit" class="btn btn-primary" id="reopen-confirm" data-testid="reopen-confirm">确认撤销</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="quit-dialog" class="dialog dialog-small" data-testid="quit-modal" aria-labelledby="quit-title">
+    <form id="quit-form" class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="quit-title">退出服务</h2>
+        <button type="button" class="btn btn-icon dialog-close" data-close-dialog aria-label="关闭">
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-copy">退出后本机 Blackboard 服务将停止，此页面无法再保存更改。数据已写入数据文件，可稍后重新启动服务。</p>
+        <p class="dialog-error" id="quit-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-close-dialog>取消</button>
+        <button type="submit" class="btn btn-danger" id="quit-confirm" data-testid="quit-confirm">退出服务</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast-stack" class="toast-stack"></div>
+  <script src="app.js"></script>
+</body>
+</html>

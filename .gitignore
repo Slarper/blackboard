@@ -1,0 +1,10 @@
+release/
+screenshots/
+*.exe
+*.log
+*.bak
+blackboard.json
+.blackboard-*.tmp
+seed/import-report.json
+__pycache__/
+.DS_Store
